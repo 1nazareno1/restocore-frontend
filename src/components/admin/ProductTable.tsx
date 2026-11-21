@@ -5,17 +5,19 @@ export interface Product {
   id: string;
   name: string;
   categories: string[];
+  description: string,
   price: number;
   isActive: boolean;
   image: string;
+  categoryId?: string;
 }
 
-// Definimos los "cables" que recibe la tabla
 interface ProductTableProps {
   products: Product[];
   onToggleStatus: (id: string) => void;
   onEdit: (product: Product) => void;
   onDelete: (product: Product) => void;
+  description?: string;
 }
 
 export default function ProductTable({
@@ -38,8 +40,8 @@ export default function ProductTable({
         </thead>
         <tbody className="divide-y divide-gray-50">
           
-          {/* Si no hay resultados de búsqueda */}
-          {products.length === 0 && (
+          {/* Salvavidas 1: products?.length */}
+          {products?.length === 0 && (
             <tr>
               <td colSpan={5} className="px-6 py-12 text-center text-gray-400 font-medium">
                 No se encontraron platos que coincidan con tu búsqueda.
@@ -47,54 +49,51 @@ export default function ProductTable({
             </tr>
           )}
 
-          {/* Mapeamos los platos */}
-          {products.map((product) => (
-            <tr key={product.id} className="hover:bg-gray-50/50 transition-colors group">
+          {/* Salvavidas 2: products?.map */}
+          {products?.map((product) => (
+            <tr key={product?.id} className="hover:bg-gray-50/50 transition-colors group">
               
-              {/* Imagen y Nombre */}
               <td className="px-6 py-4">
                 <div className="flex items-center gap-4">
                   <div className="w-12 h-12 rounded-lg bg-gray-100 overflow-hidden shrink-0 border border-gray-200/50">
-                    <img src={product.image} alt={product.name} className={`w-full h-full object-cover transition-all duration-300 ${!product.isActive && 'grayscale opacity-50'}`} />
+                    <img src={product?.image || ''} alt={product?.name || 'Plato'} className={`w-full h-full object-cover transition-all duration-300 ${!product?.isActive && 'grayscale opacity-50'}`} />
                   </div>
-                  <span className={`font-bold text-base transition-colors duration-300 ${product.isActive ? 'text-gray-900' : 'text-gray-400'}`}>
-                    {product.name}
+                  <span className={`font-bold text-base transition-colors duration-300 ${product?.isActive ? 'text-gray-900' : 'text-gray-400'}`}>
+                    {product?.name || 'Sin nombre'}
                   </span>
                 </div>
               </td>
 
-              {/* Categorías */}
               <td className="px-6 py-4">
                 <div className="flex flex-wrap gap-2">
-                  {product.categories.map((cat, idx) => (
-                    <span key={idx} className={`text-[10px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wide transition-colors duration-300 ${product.isActive ? 'bg-gray-100 text-gray-500' : 'bg-gray-50 text-gray-300'}`}>
+                  {/* Salvavidas 3: product?.categories?.map */}
+                  {product?.categories?.map((cat, idx) => (
+                    <span key={idx} className={`text-[10px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wide transition-colors duration-300 ${product?.isActive ? 'bg-gray-100 text-gray-500' : 'bg-gray-50 text-gray-300'}`}>
                       {cat}
                     </span>
                   ))}
                 </div>
               </td>
 
-              {/* Precio */}
-              <td className={`px-6 py-4 font-bold transition-colors duration-300 ${product.isActive ? 'text-gray-700' : 'text-gray-400'}`}>
-                ${product.price.toFixed(2)}
+              <td className={`px-6 py-4 font-bold transition-colors duration-300 ${product?.isActive ? 'text-gray-700' : 'text-gray-400'}`}>
+                {/* Salvavidas 4: por si el precio viene en null o undefined */}
+                ${product?.price != null ? Number(product.price).toFixed(2) : '0.00'}
               </td>
 
-              {/* Estado (Switch visual) */}
               <td className="px-6 py-4">
                 <div className="flex items-center gap-3">
                   <button 
-                    onClick={() => onToggleStatus(product.id)}
-                    className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors focus:outline-none ${product.isActive ? 'bg-brand' : 'bg-gray-300'}`}
+                    onClick={() => onToggleStatus(product?.id)}
+                    className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors focus:outline-none ${product?.isActive ? 'bg-brand' : 'bg-gray-300'}`}
                   >
-                    <span className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform ${product.isActive ? 'translate-x-4' : 'translate-x-1'}`} />
+                    <span className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform ${product?.isActive ? 'translate-x-4' : 'translate-x-1'}`} />
                   </button>
-                  <span className={`text-xs font-bold transition-colors duration-300 ${product.isActive ? 'text-gray-500' : 'text-gray-400'}`}>
-                    {product.isActive ? 'Visible' : 'Oculto'}
+                  <span className={`text-xs font-bold transition-colors duration-300 ${product?.isActive ? 'text-gray-500' : 'text-gray-400'}`}>
+                    {product?.isActive ? 'Visible' : 'Oculto'}
                   </span>
                 </div>
               </td>
 
-              {/* Acciones */}
               <td className="px-6 py-4">
                 <div className="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
                   <button 

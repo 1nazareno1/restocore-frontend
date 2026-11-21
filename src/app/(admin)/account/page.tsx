@@ -1,38 +1,63 @@
 "use client";
 import React, { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import { authApi, UserProfileResponse } from '@/lib/api';
+
+const ROLE_LABELS: Record<string, string> = {
+  owner: 'Propietario',
+  tenant_admin: 'Administrador',
+  kitchen_staff: 'Cocina',
+};
+
+const formatRoles = (roles?: string[]) => {
+  if (!roles || roles.length === 0) return 'Sin rol asignado';
+  const uniqueRoles = Array.from(new Set(roles));
+  return uniqueRoles.map((r) => ROLE_LABELS[r] || r).join(' · ');
+};
+
+const getInitials = (name?: string, email?: string) => {
+  const source = (name && name.trim()) || email || 'US';
+  const parts = source.split(' ').filter(Boolean);
+  if (parts.length >= 2) {
+    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+  }
+  return source.slice(0, 2).toUpperCase();
+};
 
 export default function AccountPage() {
-  // Estado para simular la carga de datos del usuario
+  const router = useRouter();
   const [isLoading, setIsLoading] = useState(true);
-  const [userData, setUserData] = useState<any>(null);
+  const [userData, setUserData] = useState<(UserProfileResponse & { plan: string; initials: string }) | null>(null);
 
   useEffect(() => {
     const fetchUserData = async () => {
+      const token = localStorage.getItem('resto_token');
+      if (!token) {
+        router.push('/login');
+        return;
+      }
+
       setIsLoading(true);
-      
-      // TODO: Manu -> Acá va la consulta a Supabase Auth (ej: supabase.auth.getUser())
-      // Simulamos que tarda un poquito en traer los datos
-      await new Promise(resolve => setTimeout(resolve, 800)); 
-      
-      // Seteamos los datos de prueba
-      setUserData({
-        name: 'Administrador del Restaurante',
-        role: 'Propietario / Admin',
-        email: 'admin@restaurant.com',
-        plan: 'Básico',
-        initials: 'AD'
-      });
-      
-      setIsLoading(false);
+      try {
+        const profile = await authApi.me(token);
+        setUserData({
+          ...profile,
+          plan: 'Básico',
+          initials: getInitials(profile.name, profile.email),
+        });
+      } catch (error) {
+        console.error("Error al cargar el perfil:", error);
+      } finally {
+        setIsLoading(false);
+      }
     };
 
     fetchUserData();
-  }, []);
+  }, [router]);
 
-  const handleLogout = async () => {
-    // TODO: Manu -> Acá va la función para desloguear (ej: supabase.auth.signOut())
-    // Después del signOut, deberías redirigir al login: router.push('/login')
-    console.log("Cerrando sesión...");
+  const handleLogout = () => {
+    localStorage.removeItem('resto_token');
+    router.push('/login');
   };
 
   return (
@@ -44,7 +69,6 @@ export default function AccountPage() {
       </div>
 
       {isLoading ? (
-        // Pantalla de carga con la misma identidad visual del resto del panel
         <div className="bg-white rounded-2xl border border-gray-100 shadow-[0_2px_15px_-3px_rgba(0,0,0,0.03)] flex flex-col items-center justify-center min-h-[400px] text-gray-400">
           <svg className="w-8 h-8 animate-spin text-brand mb-4" fill="none" viewBox="0 0 24 24">
             <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
@@ -58,7 +82,6 @@ export default function AccountPage() {
           {/* TARJETA 1: Datos de la cuenta */}
           <div className="bg-white rounded-2xl border border-gray-100 shadow-[0_2px_15px_-3px_rgba(0,0,0,0.03)] p-8">
             
-            {/* Cabecera de la tarjeta */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8 pb-6 border-b border-gray-50">
               <div className="flex items-center gap-3">
                 <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>
@@ -70,18 +93,21 @@ export default function AccountPage() {
               </div>
             </div>
 
-            {/* Info del Perfil */}
             <div className="flex items-center gap-5 mb-8">
               <div className="w-16 h-16 rounded-full bg-gray-100 flex items-center justify-center text-gray-500 font-bold text-xl border border-gray-200 shadow-sm shrink-0">
                 {userData?.initials}
               </div>
               <div>
-                <p className="font-bold text-gray-900 text-lg">{userData?.name}</p>
-                <p className="text-sm text-gray-500 font-medium">Rol asignado: <span className="text-gray-700">{userData?.role}</span></p>
+                <p className="font-bold text-gray-900 text-lg">{userData?.name || 'Sin nombre'}</p>
+                <p className="text-sm text-gray-500 font-medium">
+                  Rol asignado:{' '}
+                  <span className="text-gray-700">
+                    {formatRoles(userData?.roles)}
+                  </span>
+                </p>
               </div>
             </div>
 
-            {/* Input de Email Deshabilitado */}
             <div>
               <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-2">
                 Correo Electrónico
@@ -90,7 +116,7 @@ export default function AccountPage() {
                 <svg className="w-5 h-5 absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>
                 <input 
                   type="email" 
-                  value={userData?.email}
+                  value={userData?.email ?? ''}
                   disabled
                   className="w-full pl-11 pr-4 py-3 rounded-xl border border-gray-200 bg-gray-50 text-gray-600 font-medium focus:outline-none cursor-not-allowed"
                 />
