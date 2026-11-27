@@ -1,11 +1,13 @@
 import React from 'react';
 
+const DEFAULT_DISH_IMAGE = '/DefaultPlato.jpg';
+
 // Definimos la estructura de un Plato
 export interface Product {
   id: string;
   name: string;
   categories: string[];
-  description: string,
+  description: string;
   price: number;
   isActive: boolean;
   image: string;
@@ -56,7 +58,15 @@ export default function ProductTable({
               <td className="px-6 py-4">
                 <div className="flex items-center gap-4">
                   <div className="w-12 h-12 rounded-lg bg-gray-100 overflow-hidden shrink-0 border border-gray-200/50">
-                    <img src={product?.image || ''} alt={product?.name || 'Plato'} className={`w-full h-full object-cover transition-all duration-300 ${!product?.isActive && 'grayscale opacity-50'}`} />
+                    <img
+                      src={product?.image || DEFAULT_DISH_IMAGE}
+                      alt={product?.name || 'Plato'}
+                      onError={(e) => {
+                        e.currentTarget.onerror = null;
+                        e.currentTarget.src = DEFAULT_DISH_IMAGE;
+                      }}
+                      className={`w-full h-full object-cover transition-all duration-300 ${!product?.isActive && 'grayscale opacity-50'}`}
+                    />
                   </div>
                   <span className={`font-bold text-base transition-colors duration-300 ${product?.isActive ? 'text-gray-900' : 'text-gray-400'}`}>
                     {product?.name || 'Sin nombre'}

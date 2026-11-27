@@ -135,7 +135,7 @@ export default function ProductForm({
                 <button onClick={() => onCancel()} className="px-4 py-2.5 text-xs font-bold text-gray-500 hover:text-gray-800 uppercase tracking-wider transition-colors">Cancelar</button>
                 <button 
                   onClick={onSubmit}
-                  className="bg-brand text-white px-5 py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider hover:bg-[#a8360d] transition-colors shadow-sm"
+                  className="bg-brand text-white px-5 py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider hover:brightness-90 transition-all"
                 >
                   {isEditMode ? 'Guardar Cambios' : '+ Crear Plato'}
                 </button>

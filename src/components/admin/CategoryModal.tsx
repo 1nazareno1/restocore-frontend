@@ -43,7 +43,7 @@ export default function CategoryModal({ isOpen, onClose }: CategoryModalProps) {
             Cancelar
           </button>
           <button 
-            className="bg-brand text-white px-5 py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider hover:bg-[#a8360d] transition-colors shadow-sm"
+            className="bg-brand text-white px-5 py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider hover:brightness-90 transition-all"
           >
             Crear Categoría
           </button>
