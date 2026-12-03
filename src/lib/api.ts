@@ -118,10 +118,32 @@ export const categoriesApi = {
 type ProductData = { name: string; categoryId: string; basePrice: number; isAvailable: boolean; imageUrl?: string; };
 
 export const productsApi = {
-  getAll: async (token: string) => fetchApi('/admin/items', { headers: { 'Authorization': `Bearer ${token}` } }),
-  create: async (data: ProductData, token: string) => fetchApi('/admin/items', { method: 'POST', body: JSON.stringify(data), headers: { 'Authorization': `Bearer ${token}` } }),
-  update: async (id: string, data: ProductData, token: string) => fetchApi(`/admin/items/${id}`, { method: 'PUT', body: JSON.stringify(data), headers: { 'Authorization': `Bearer ${token}` } }),
-  delete: async (id: string, token: string) => fetchApi(`/admin/items/${id}`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${token}` } })
+  getAll: async (token: string, includeDeleted = false) =>
+    fetchApi(`/admin/items${includeDeleted ? '?includeDeleted=true' : ''}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    }),
+  create: async (data: ProductData, token: string) =>
+    fetchApi('/admin/items', {
+      method: 'POST',
+      body: JSON.stringify(data),
+      headers: { Authorization: `Bearer ${token}` },
+    }),
+  update: async (id: string, data: ProductData, token: string) =>
+    fetchApi(`/admin/items/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+      headers: { Authorization: `Bearer ${token}` },
+    }),
+  delete: async (id: string, token: string) =>
+    fetchApi(`/admin/items/${id}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${token}` },
+    }),
+  restore: async (id: string, token: string) =>
+    fetchApi(`/admin/items/${id}/restore`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+    }),
 };
 
 // ==========================================

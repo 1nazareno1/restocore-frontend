@@ -2,9 +2,10 @@
 import React, { useContext, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import BrandingProvider from '@/components/providers/BrandingProvider';
+import BrandingProvider, { BrandingContext } from '@/components/providers/BrandingProvider';
 import RestaurantProvider, { RestaurantContext } from '@/components/providers/RestaurantProvider';
 import { authApi, type UserProfileResponse } from '@/lib/api';
+const DEFAULT_LOGO = '/DefaultLogo.jpg';
 
 const NAV_ITEMS = [
   {
@@ -50,9 +51,10 @@ const ROLE_LABELS: Record<string, string> = {
 };
 
 function AdminStructure({ children }: { children: React.ReactNode }) {
+  const { restaurantName } = useContext(RestaurantContext);
+  const { logoUrl } = useContext(BrandingContext);
   const pathname = usePathname();
   const router = useRouter();
-  const { restaurantName } = useContext(RestaurantContext);
   const [user, setUser] = useState<UserProfileResponse | null>(null);
 
   useEffect(() => {
@@ -88,12 +90,22 @@ function AdminStructure({ children }: { children: React.ReactNode }) {
     <div className="min-h-screen bg-[#f8f9fa] flex font-sans">
       <aside className="w-[260px] bg-white border-r border-gray-100 flex flex-col justify-between shadow-sm z-10 shrink-0">
         <div>
-          <div className="h-20 flex items-center px-8 w-full">
-            <span className="text-xl font-bold text-brand flex items-center gap-2 w-full overflow-hidden">
-              <span className="text-2xl shrink-0">🍕</span>
-              <span className="truncate flex-1" title={restaurantName}>{restaurantName}</span>
-            </span>
-          </div>
+          <div className="h-20 flex items-center px-6 w-full">
+              <span className="text-xl font-bold text-brand flex items-center gap-3 w-full overflow-hidden">
+                <img
+                  src={logoUrl || DEFAULT_LOGO}
+                  alt={restaurantName || 'Logo'}
+                  onError={(e) => {
+                    e.currentTarget.onerror = null;
+                    e.currentTarget.src = DEFAULT_LOGO;
+                  }}
+                  className="w-9 h-9 rounded-full object-cover border border-gray-200 shrink-0"
+                />
+                <span className="truncate flex-1" title={restaurantName}>
+                  {restaurantName}
+                </span>
+              </span>
+            </div>
 
           <nav className="px-4 mt-2 space-y-1.5">
             {NAV_ITEMS.map((item) => {
