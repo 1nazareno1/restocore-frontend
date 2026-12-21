@@ -2,6 +2,7 @@
 import React, { createContext, useState, useEffect } from 'react';
 import { brandingApi } from '@/lib/api';
 
+
 export const BrandingContext = createContext<any>(null);
 
 export default function BrandingProvider({ children }: { children: React.ReactNode }) {

@@ -17,12 +17,6 @@ interface ProductTrashTableProps {
 
 export default function ProductTrashTable({ products, onRestore }: ProductTrashTableProps) {
   return (
-    // 👇 Acá pegás todo el bloque <div className="bg-white rounded-2xl..."> de la papelera
-    // que cortaste de page.tsx.
-    //
-    // OJO con 2 cambios adentro de ese HTML que pegues:
-    // 1. Donde decía "archivedProducts" -> cambialo por "products"
-    // 2. Donde decía "onClick={() => handleRestore(product)}" -> cambialo por "onClick={() => onRestore(product)}"
     <div className="bg-white rounded-2xl border border-gray-100 shadow-[0_2px_15px_-3px_rgba(0,0,0,0.03)] overflow-hidden">
           <div className="px-6 py-4 bg-amber-50/70 border-b border-amber-100 text-xs text-amber-800 font-medium">
             Los platos archivados permanecen en la papelera durante 7 días. Pasado ese plazo se eliminan de forma definitiva, manteniendo intacto tu historial de ventas.

@@ -233,3 +233,51 @@ export const analyticsApi = {
     });
   }
 };
+
+export const rolesApi = {
+  getAll: (token: string) =>
+    fetchApi('/admin/roles', {
+      headers: { Authorization: `Bearer ${token}` },
+    }),
+
+  updateStaffRoles: (
+    userId: string,
+    body: { roles: string[]; primaryRole: string },
+    token: string
+  ) =>
+    fetchApi(`/admin/staff/${userId}/roles`, {
+      method: 'PUT',
+      headers: { Authorization: `Bearer ${token}` },
+      body: JSON.stringify(body),
+    }),
+};
+
+export const qrApi = {
+  getQrImage: async (token: string, format: 'png' | 'svg' = 'png') => {
+    const res = await fetch(`${BASE_URL}/admin/qr?format=${format}`, {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
+
+    if (!res.ok) {
+      throw new Error(`Error al obtener el QR (${res.status})`);
+    }
+
+    const contentType = res.headers.get('content-type') || '';
+
+    if (contentType.includes('image')) {
+      const blob = await res.blob();
+      return {
+        imageUrl: URL.createObjectURL(blob),
+        contentType,
+      };
+    }
+
+    const data = await res.json();
+    return {
+      imageUrl: data.qrUrl || data.url || data.image || '',
+      contentType,
+    };
+  },
+};

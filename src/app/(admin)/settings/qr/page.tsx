@@ -1,113 +1,209 @@
 "use client";
-import React from 'react';
-import Link from 'next/link';
+import React, { useState, useEffect, useContext, useCallback } from 'react';
+import { RestaurantContext } from '@/components/providers/RestaurantProvider';
+import { qrApi } from '@/lib/api';
 
-export default function QRSettingsPage() {
+export default function QrSettingsPage() {
+  const { restaurantName } = useContext(RestaurantContext);
+
+  const [qrUrl, setQrUrl] = useState<string>('');
+  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [isDownloading, setIsDownloading] = useState<'png' | 'svg' | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const loadQr = useCallback(async () => {
+    const token = localStorage.getItem('resto_token');
+    if (!token) {
+      setError('Sesión expirada. Iniciá sesión de nuevo.');
+      setIsLoading(false);
+      return;
+    }
+
+    setIsLoading(true);
+    setError(null);
+
+    try {
+      const { imageUrl } = await qrApi.getQrImage(token, 'png');
+      if (!imageUrl) {
+        throw new Error('El servidor no devolvió ninguna imagen para el QR.');
+      }
+      setQrUrl((prev) => {
+        if (prev.startsWith('blob:')) URL.revokeObjectURL(prev);
+        return imageUrl;
+      });
+    } catch (err) {
+      console.error('Error al cargar el QR:', err);
+      setError('No se pudo cargar el código QR. Verificá la conexión con el servidor.');
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadQr();
+    return () => {
+      setQrUrl((prev) => {
+        if (prev.startsWith('blob:')) URL.revokeObjectURL(prev);
+        return '';
+      });
+    };
+  }, [loadQr]);
+
+  const handleDownload = async (format: 'png' | 'svg') => {
+    const token = localStorage.getItem('resto_token');
+    if (!token) {
+      alert('Sesión expirada. Por favor, iniciá sesión de nuevo.');
+      return;
+    }
+
+    setIsDownloading(format);
+    try {
+      const { imageUrl } =
+        format === 'png' && qrUrl
+          ? { imageUrl: qrUrl }
+          : await qrApi.getQrImage(token, format);
+
+      const safeName = (restaurantName || 'restaurante')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/(^-|-$)/g, '');
+
+      const link = document.createElement('a');
+      link.href = imageUrl;
+      link.download = `qr-${safeName}.${format}`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      if (format !== 'png' && imageUrl.startsWith('blob:')) {
+        URL.revokeObjectURL(imageUrl);
+      }
+    } catch (err) {
+      console.error(`Error al descargar QR (${format}):`, err);
+      alert(`No se pudo descargar el QR en formato ${format.toUpperCase()}.`);
+    } finally {
+      setIsDownloading(null);
+    }
+  };
+
+  const handlePrint = () => {
+    if (!qrUrl) return;
+
+    const printWindow = window.open('', '_blank', 'width=600,height=700');
+    if (!printWindow) return;
+
+    printWindow.document.write(`
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <title>Código QR - ${restaurantName || 'Carta Virtual'}</title>
+          <style>
+            body {
+              margin: 0;
+              min-height: 100vh;
+              display: flex;
+              flex-direction: column;
+              align-items: center;
+              justify-content: center;
+              font-family: system-ui, -apple-system, sans-serif;
+              text-align: center;
+              padding: 32px;
+            }
+            h1 { font-size: 24px; margin: 0 0 8px; color: #111827; }
+            p { font-size: 14px; margin: 0 0 24px; color: #6b7280; }
+            img { width: 280px; height: 280px; object-fit: contain; }
+          </style>
+        </head>
+        <body>
+          <h1>${restaurantName || 'Nuestra Carta'}</h1>
+          <p>Escaneá el código para ver el menú digital</p>
+          <img src="${qrUrl}" alt="Código QR del menú" onload="window.print(); window.close();" />
+        </body>
+      </html>
+    `);
+    printWindow.document.close();
+  };
+
   return (
-    <div className="max-w-4xl py-6 font-sans">
-      
+    <div className="bg-white rounded-2xl border border-gray-100 shadow-[0_2px_15px_-3px_rgba(0,0,0,0.03)] p-8">
       <div className="mb-8">
-        <p className="text-[10px] font-bold text-brand uppercase tracking-wider mb-1">Panel de Administración</p>
-        <h1 className="text-3xl font-bold text-gray-900 tracking-tight">Configuración</h1>
-        <p className="text-gray-500 mt-1">Administrá la información de tu restaurante, identidad visual y código QR público.</p>
+        <h2 className="text-xl font-bold text-gray-900">Código QR público</h2>
+        <p className="text-sm text-gray-500 mt-1">
+          Descargá o imprimí el código QR para que tus clientes accedan directo a la carta virtual.
+        </p>
       </div>
 
-      {/* Navegación por Pestañas */}
-      <div className="flex border-b border-gray-100 mb-8">
-        <Link 
-          href="/settings/general" 
-          className="px-6 py-4 text-sm font-medium text-gray-500 hover:text-gray-900 transition-colors flex items-center gap-2"
-        >
-          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" /></svg>
-          Datos del restaurante
-        </Link>
-        <Link 
-          href="/settings/branding" 
-          className="px-6 py-4 text-sm font-medium text-gray-500 hover:text-gray-900 transition-colors flex items-center gap-2"
-        >
-          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" /></svg>
-          Branding
-        </Link>
-        <Link 
-          href="/settings/qr" 
-          className="px-6 py-4 text-sm font-bold text-brand border-b-2 border-brand flex items-center gap-2"
-        >
-          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm14 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" /></svg>
-          Código QR
-        </Link>
-      </div>
-
-      {/* Contenedor Principal */}
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-[0_2px_15px_-3px_rgba(0,0,0,0.03)] p-8">
-        
-        <div className="mb-6">
-          <h2 className="text-xl font-bold text-gray-900">Código QR</h2>
-          <p className="text-sm text-gray-500 mt-1">Colocá este código en tus mesas, barras o mostrador para que tus comensales accedan al menú al instante.</p>
+      <div className="flex flex-col md:flex-row items-center md:items-start gap-8">
+        {/* Vista previa del QR */}
+        <div className="w-64 h-64 rounded-2xl border border-gray-200 bg-gray-50 flex items-center justify-center p-4 shrink-0">
+          {isLoading ? (
+            <div className="flex flex-col items-center gap-2 text-gray-400">
+              <svg className="w-7 h-7 animate-spin" fill="none" viewBox="0 0 24 24">
+                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+              </svg>
+              <span className="text-xs font-medium">Generando QR...</span>
+            </div>
+          ) : error ? (
+            <div className="text-center px-3">
+              <p className="text-xs font-medium text-red-600 mb-3">{error}</p>
+              <button
+                type="button"
+                onClick={loadQr}
+                className="text-xs font-bold text-brand hover:underline"
+              >
+                Reintentar
+              </button>
+            </div>
+          ) : (
+            <img
+              src={qrUrl}
+              alt="Código QR del restaurante"
+              className="w-full h-full object-contain rounded-lg"
+            />
+          )}
         </div>
 
-        <div className="flex flex-col items-center justify-center mt-12 mb-8">
-          
-          {/* Tarjeta del QR */}
-          <div className="p-6 border border-gray-100 rounded-[32px] shadow-[0_8px_30px_-5px_rgba(0,0,0,0.05)] bg-white relative">
-            {/* Mockup SVG del código QR (Idéntico al diseño) */}
-            <svg className="w-48 h-48 text-[#1a1a1a]" viewBox="0 0 120 120" fill="currentColor">
-              {/* Top Left Marker */}
-              <rect x="10" y="10" width="30" height="30" rx="8" fill="none" stroke="currentColor" strokeWidth="7" />
-              <rect x="18" y="18" width="14" height="14" rx="4" />
-              
-              {/* Top Right Marker */}
-              <rect x="80" y="10" width="30" height="30" rx="8" fill="none" stroke="currentColor" strokeWidth="7" />
-              <rect x="88" y="18" width="14" height="14" rx="4" />
-              
-              {/* Bottom Left Marker */}
-              <rect x="10" y="80" width="30" height="30" rx="8" fill="none" stroke="currentColor" strokeWidth="7" />
-              <rect x="18" y="88" width="14" height="14" rx="4" />
-              
-              {/* Center Orange Logo Accent */}
-              <rect x="52" y="52" width="16" height="16" rx="6" fill="#c64010" />
-              <circle cx="60" cy="60" r="3" fill="white" />
-
-              {/* Random QR Blocks (Simulando datos) */}
-              <rect x="50" y="10" width="8" height="8" rx="2" />
-              <rect x="62" y="10" width="8" height="8" rx="2" />
-              <rect x="50" y="22" width="20" height="8" rx="2" />
-              <rect x="50" y="34" width="8" height="8" rx="2" />
-              
-              <rect x="10" y="50" width="8" height="8" rx="2" />
-              <rect x="22" y="50" width="20" height="8" rx="2" />
-              <rect x="10" y="62" width="8" height="8" rx="2" />
-              <rect x="34" y="62" width="8" height="8" rx="2" />
-
-              <rect x="80" y="50" width="8" height="8" rx="2" />
-              <rect x="92" y="50" width="8" height="18" rx="2" />
-              <rect x="104" y="60" width="8" height="8" rx="2" />
-              <rect x="80" y="72" width="16" height="8" rx="2" />
-
-              <rect x="50" y="80" width="20" height="8" rx="2" />
-              <rect x="50" y="92" width="8" height="8" rx="2" />
-              <rect x="62" y="92" width="8" height="18" rx="2" />
-              
-              <rect x="80" y="86" width="8" height="8" rx="2" />
-              <rect x="92" y="92" width="18" height="8" rx="2" />
-              <rect x="80" y="100" width="8" height="8" rx="2" />
-            </svg>
+        {/* Acciones */}
+        <div className="flex-1 space-y-5 text-center md:text-left">
+          <div>
+            <h3 className="text-base font-bold text-gray-900">
+              {restaurantName || 'Tu restaurante'}
+            </h3>
+            <p className="text-sm text-gray-500 mt-1">
+              Usá el formato <strong>PNG</strong> para redes o impresiones rápidas, y{' '}
+              <strong>SVG</strong> si lo vas a mandar a imprenta o diseñar cartelería sin pérdida de calidad.
+            </p>
           </div>
 
-          <p className="mt-8 text-sm font-mono text-gray-400 tracking-wide">
-            restocore.app/menu/bistro-gourmet
-          </p>
-
-          <div className="flex items-center gap-4 mt-8">
-            <button className="flex items-center gap-2 px-5 py-2.5 rounded-xl border border-gray-200 text-gray-600 font-bold text-sm hover:bg-gray-50 hover:text-gray-900 transition-colors shadow-sm">
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
-              Descargar imagen
+          <div className="flex flex-wrap justify-center md:justify-start gap-3">
+            <button
+              type="button"
+              onClick={() => handleDownload('png')}
+              disabled={isLoading || !!error || isDownloading !== null}
+              className="bg-brand text-white px-5 py-2.5 rounded-xl font-bold text-sm hover:brightness-90 transition-all disabled:opacity-60 flex items-center gap-2"
+            >
+              {isDownloading === 'png' ? 'Descargando...' : 'Descargar PNG'}
             </button>
-            <button className="flex items-center gap-2 px-5 py-2.5 rounded-xl border border-gray-200 text-gray-600 font-bold text-sm hover:bg-gray-50 hover:text-gray-900 transition-colors shadow-sm">
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" /></svg>
-              Imprimir QR
+
+            <button
+              type="button"
+              onClick={() => handleDownload('svg')}
+              disabled={isLoading || !!error || isDownloading !== null}
+              className="bg-gray-100 text-gray-800 px-5 py-2.5 rounded-xl font-bold text-sm hover:bg-gray-200 transition-all disabled:opacity-60 flex items-center gap-2"
+            >
+              {isDownloading === 'svg' ? 'Descargando...' : 'Descargar SVG'}
+            </button>
+
+            <button
+              type="button"
+              onClick={handlePrint}
+              disabled={isLoading || !!error || !qrUrl}
+              className="border border-gray-200 text-gray-700 px-5 py-2.5 rounded-xl font-bold text-sm hover:bg-gray-50 transition-all disabled:opacity-60 flex items-center gap-2"
+            >
+              Imprimir
             </button>
           </div>
-          
         </div>
       </div>
     </div>
