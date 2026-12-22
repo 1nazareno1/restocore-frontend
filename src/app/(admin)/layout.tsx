@@ -4,7 +4,9 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import BrandingProvider, { BrandingContext } from '@/components/providers/BrandingProvider';
 import RestaurantProvider, { RestaurantContext } from '@/components/providers/RestaurantProvider';
+import { FeedbackProvider } from '@/components/providers/FeedbackProvider';
 import { authApi, type UserProfileResponse } from '@/lib/api';
+
 const DEFAULT_LOGO = '/DefaultLogo.jpg';
 
 const NAV_ITEMS = [
@@ -91,21 +93,21 @@ function AdminStructure({ children }: { children: React.ReactNode }) {
       <aside className="w-[260px] bg-white border-r border-gray-100 flex flex-col justify-between shadow-sm z-10 shrink-0">
         <div>
           <div className="h-20 flex items-center px-6 w-full">
-              <span className="text-xl font-bold text-brand flex items-center gap-3 w-full overflow-hidden">
-                <img
-                  src={logoUrl || DEFAULT_LOGO}
-                  alt={restaurantName || 'Logo'}
-                  onError={(e) => {
-                    e.currentTarget.onerror = null;
-                    e.currentTarget.src = DEFAULT_LOGO;
-                  }}
-                  className="w-9 h-9 rounded-full object-cover border border-gray-200 shrink-0"
-                />
-                <span className="truncate flex-1" title={restaurantName}>
-                  {restaurantName}
-                </span>
+            <span className="text-xl font-bold text-brand flex items-center gap-3 w-full overflow-hidden">
+              <img
+                src={logoUrl || DEFAULT_LOGO}
+                alt={restaurantName || 'Logo'}
+                onError={(e) => {
+                  e.currentTarget.onerror = null;
+                  e.currentTarget.src = DEFAULT_LOGO;
+                }}
+                className="w-9 h-9 rounded-full object-cover border border-gray-200 shrink-0"
+              />
+              <span className="truncate flex-1" title={restaurantName}>
+                {restaurantName}
               </span>
-            </div>
+            </span>
+          </div>
 
           <nav className="px-4 mt-2 space-y-1.5">
             {NAV_ITEMS.map((item) => {
@@ -182,9 +184,11 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   return (
     <RestaurantProvider>
       <BrandingProvider>
-        <AdminStructure>
-          {children}
-        </AdminStructure>
+        <FeedbackProvider>
+          <AdminStructure>
+            {children}
+          </AdminStructure>
+        </FeedbackProvider>
       </BrandingProvider>
     </RestaurantProvider>
   );

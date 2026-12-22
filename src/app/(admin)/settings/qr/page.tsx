@@ -1,10 +1,12 @@
 "use client";
 import React, { useState, useEffect, useContext, useCallback } from 'react';
 import { RestaurantContext } from '@/components/providers/RestaurantProvider';
+import { useFeedback } from '@/components/providers/FeedbackProvider';
 import { qrApi } from '@/lib/api';
 
 export default function QrSettingsPage() {
   const { restaurantName } = useContext(RestaurantContext);
+  const { showFeedback } = useFeedback();
 
   const [qrUrl, setQrUrl] = useState<string>('');
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -52,7 +54,11 @@ export default function QrSettingsPage() {
   const handleDownload = async (format: 'png' | 'svg') => {
     const token = localStorage.getItem('resto_token');
     if (!token) {
-      alert('Sesión expirada. Por favor, iniciá sesión de nuevo.');
+      showFeedback({
+        type: 'error',
+        title: 'Sesión expirada',
+        message: 'Por favor, iniciá sesión de nuevo para descargar el QR.',
+      });
       return;
     }
 
@@ -80,7 +86,11 @@ export default function QrSettingsPage() {
       }
     } catch (err) {
       console.error(`Error al descargar QR (${format}):`, err);
-      alert(`No se pudo descargar el QR en formato ${format.toUpperCase()}.`);
+      showFeedback({
+        type: 'error',
+        title: 'Error al descargar',
+        message: `No se pudo descargar el QR en formato ${format.toUpperCase()}.`,
+      });
     } finally {
       setIsDownloading(null);
     }

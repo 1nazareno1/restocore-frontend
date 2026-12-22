@@ -3,10 +3,67 @@ import React, { useState } from 'react';
 import { useTeam } from '@/hooks/useTeam';
 import TeamTable from '@/components/admin/TeamTable';
 import CreateMemberModal from '@/components/admin/CreateMemberModal';
+import { useFeedback } from '@/components/providers/FeedbackProvider';
 
 export default function TeamSettingsPage() {
   const { roles, members, isLoading, createMember, updateMemberRole, removeMember } = useTeam();
+  const { showFeedback } = useFeedback();
   const [isModalOpen, setIsModalOpen] = useState(false);
+
+  const handleCreateMember = async (...args: Parameters<typeof createMember>) => {
+    try {
+      await createMember(...args);
+      setIsModalOpen(false);
+      showFeedback({
+        type: 'success',
+        title: '¡Miembro agregado!',
+        message: 'La cuenta se creó correctamente y ya aparece en tu equipo.',
+      });
+    } catch (error) {
+      console.error('Error al crear miembro:', error);
+      showFeedback({
+        type: 'error',
+        title: 'No se pudo agregar',
+        message: 'Hubo un problema al crear la cuenta. Intentá nuevamente.',
+      });
+    }
+  };
+
+  const handleRoleChange = async (...args: Parameters<typeof updateMemberRole>) => {
+    try {
+      await updateMemberRole(...args);
+      showFeedback({
+        type: 'success',
+        title: '¡Rol actualizado!',
+        message: 'Los permisos del miembro se actualizaron correctamente.',
+      });
+    } catch (error) {
+      console.error('Error al actualizar rol:', error);
+      showFeedback({
+        type: 'error',
+        title: 'No se pudo cambiar el rol',
+        message: 'Hubo un problema al actualizar los permisos.',
+      });
+    }
+  };
+
+  const handleRemoveMember = async (...args: Parameters<typeof removeMember>) => {
+    try {
+      await removeMember(...args);
+      showFeedback({
+        type: 'success',
+        title: '¡Miembro eliminado!',
+        message: 'El usuario fue dado de baja del equipo.',
+      });
+    } catch (error) {
+      console.error('Error al eliminar miembro:', error);
+      showFeedback({
+        type: 'error',
+        title: 'No se pudo eliminar',
+        message: 'Hubo un problema al dar de baja al miembro.',
+      });
+    }
+  };
 
   return (
     <div className="bg-white rounded-2xl border border-gray-100 shadow-[0_2px_15px_-3px_rgba(0,0,0,0.03)] p-8">
@@ -36,8 +93,8 @@ export default function TeamSettingsPage() {
         <TeamTable
           members={members}
           roles={roles}
-          onRoleChange={updateMemberRole}
-          onRemove={removeMember}
+          onRoleChange={handleRoleChange}
+          onRemove={handleRemoveMember}
         />
       )}
 
@@ -45,7 +102,7 @@ export default function TeamSettingsPage() {
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         roles={roles}
-        onCreate={createMember}
+        onCreate={handleCreateMember}
       />
     </div>
   );

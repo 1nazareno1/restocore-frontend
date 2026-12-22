@@ -1,6 +1,7 @@
 "use client";
 import React, { useState, useContext, useEffect } from 'react';
 import { RestaurantContext } from '@/components/providers/RestaurantProvider';
+import { useFeedback } from '@/components/providers/FeedbackProvider';
 import { settingsApi } from '@/lib/api';
 
 export default function GeneralSettingsPage() {
@@ -11,6 +12,7 @@ export default function GeneralSettingsPage() {
     phone, setPhone,
     address, setAddress
   } = useContext(RestaurantContext);
+  const { showFeedback } = useFeedback();
 
   useEffect(() => {
     const fetchProfile = async () => {
@@ -39,7 +41,11 @@ export default function GeneralSettingsPage() {
   const handleSave = async () => {
     const token = localStorage.getItem('resto_token');
     if (!token) {
-      alert("Sesión expirada. Por favor, iniciá sesión de nuevo.");
+      showFeedback({
+        type: 'error',
+        title: 'Sesión expirada',
+        message: 'Por favor, iniciá sesión de nuevo para guardar los cambios.',
+      });
       return;
     }
 
@@ -54,10 +60,18 @@ export default function GeneralSettingsPage() {
         token
       );
 
-      alert("¡Datos guardados con éxito!");
+      showFeedback({
+        type: 'success',
+        title: '¡Datos guardados!',
+        message: 'La información del restaurante se actualizó correctamente.',
+      });
     } catch (error) {
       console.error("Error al guardar:", error);
-      alert("Hubo un error al guardar los cambios.");
+      showFeedback({
+        type: 'error',
+        title: 'No se pudo guardar',
+        message: 'Hubo un error al guardar los cambios. Intentá nuevamente.',
+      });
     } finally {
       setIsLoading(false);
     }

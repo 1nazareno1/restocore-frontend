@@ -1,5 +1,5 @@
 "use client";
-import React, { useState, useMemo, useRef, useEffect } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import Modal from '@/components/ui/modal';
 import ProductFilters from '@/components/admin/ProductFilters';
 import ProductTable, { Product } from '@/components/admin/ProductTable';
@@ -8,6 +8,7 @@ import ProductForm, { ProductFormData } from '@/components/admin/ProductForm';
 import ProductTrashTable from '@/components/admin/ProductTrashTable';
 import ProductDeleteConfirm from '@/components/admin/ProductDeleteConfirm';
 import { useProducts } from '@/hooks/useProducts';
+import { useFeedback } from '@/components/providers/FeedbackProvider';
 
 const ITEMS_PER_PAGE = 3;
 
@@ -39,12 +40,12 @@ export default function ProductsPage() {
     saveProduct,
   } = useProducts();
 
+  const { showFeedback } = useFeedback();
+
   const [activeTab, setActiveTab] = useState<'active' | 'trash'>('active');
   const [modalMode, setModalMode] = useState<'create' | 'edit' | 'delete' | null>(null);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
-  const [feedbackBanner, setFeedbackBanner] = useState<string | null>(null);
-  const feedbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [selectedImageFile, setSelectedImageFile] = useState<File | null>(null);
@@ -62,12 +63,6 @@ export default function ProductsPage() {
       }
     };
   }, [imagePreview]);
-
-  const showFeedback = (message: string, durationMs = 5000) => {
-    if (feedbackTimerRef.current) clearTimeout(feedbackTimerRef.current);
-    setFeedbackBanner(message);
-    feedbackTimerRef.current = setTimeout(() => setFeedbackBanner(null), durationMs);
-  };
 
   const filteredProducts = useMemo(() => {
     const query = searchQuery.toLowerCase();
@@ -131,8 +126,25 @@ export default function ProductsPage() {
 
   const handleSaveProduct = async () => {
     if (modalMode !== 'create' && modalMode !== 'edit') return;
+    const isCreating = modalMode === 'create';
     const success = await saveProduct(formData, selectedImageFile, modalMode, selectedProduct?.id);
-    if (success) setModalMode(null);
+
+    if (success) {
+      setModalMode(null);
+      showFeedback({
+        type: 'success',
+        title: isCreating ? '¡Plato creado!' : '¡Plato actualizado!',
+        message: isCreating
+          ? `"${formData.name}" ya está disponible en tu carta.`
+          : `Los cambios de "${formData.name}" se guardaron correctamente.`,
+      });
+    } else {
+      showFeedback({
+        type: 'error',
+        title: isCreating ? 'No se pudo crear el plato' : 'No se pudo actualizar',
+        message: 'Revisá los datos e intentá nuevamente.',
+      });
+    }
   };
 
   const handleDeleteProduct = async () => {
@@ -141,7 +153,11 @@ export default function ProductsPage() {
     const result = await deleteProduct(selectedProduct.id);
     if (result.success) {
       setModalMode(null);
-      showFeedback(result.message, 6000);
+      showFeedback({
+        type: 'success',
+        title: '¡Plato retirado!',
+        message: result.message || `"${selectedProduct.name}" fue movido a la papelera.`,
+      });
     } else {
       setDeleteError(result.message);
     }
@@ -150,7 +166,17 @@ export default function ProductsPage() {
   const handleRestore = async (product: Product) => {
     const ok = await restoreProduct(product.id);
     if (ok) {
-      showFeedback(`"${product.name}" volvió a estar disponible en tu carta.`);
+      showFeedback({
+        type: 'success',
+        title: '¡Plato restaurado!',
+        message: `"${product.name}" volvió a estar disponible en tu carta.`,
+      });
+    } else {
+      showFeedback({
+        type: 'error',
+        title: 'No se pudo restaurar',
+        message: `Hubo un problema al restaurar "${product.name}".`,
+      });
     }
   };
 
@@ -171,18 +197,6 @@ export default function ProductsPage() {
           Agregar Nuevo Plato
         </button>
       </div>
-
-      {feedbackBanner && (
-        <div className="mb-5 p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-medium flex items-center justify-between gap-4">
-          <span>{feedbackBanner}</span>
-          <button
-            onClick={() => setFeedbackBanner(null)}
-            className="text-emerald-600 hover:text-emerald-900 font-bold text-xs uppercase"
-          >
-            Cerrar
-          </button>
-        </div>
-      )}
 
       <div className="flex items-center gap-2 mb-5 border-b border-gray-200">
         <button
